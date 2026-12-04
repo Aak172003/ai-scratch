@@ -13,8 +13,8 @@ class LLMClient:
         if self._client is None:
             self._client = AsyncOpenAI(
                 # this is openrouter api key
-                api_key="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",
-                base_url="https://openrouter.ai/api/v1",
+                api_key="",
+                base_url="",
                 
             )
         return self._client
