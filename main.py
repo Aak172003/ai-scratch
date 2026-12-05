@@ -1,24 +1,33 @@
 import asyncio
 
 from client.llm_client import LLMClient
-print("Hello World")
 
-async def main():
+
+async def main() -> None:
     client = LLMClient()
-    message =[{
-        "role":"user", 
-        "content":"what's up?"
-    }]
+    messages = [{"role": "user", "content": "what's up?"}]
 
-    # now we are using AsyncGenerator so we can avoid await and async 
+    # Now we are using an AsyncGenerator, so we can avoid await on the call itself
+    # and iterate with `async for` instead.
 
     # await client.chat_completion(message , False)
 
-    async for event in  client.chat_completion(message , False):
-        print("Inside AsyncGenerator")
-        print(event)
+    # async for event in  client.chat_completion(message , False):
+    #     print("Inside AsyncGenerator")
+    #     print(event)
+
+    # Streaming True
+    try:
+        async for event in client.chat_completion(messages, stream=True):
+            print("Inside AsyncGenerator")
+            print(event)
+    finally:
+        await client.close()
 
     print("Outside AsyncGenerator")
 
-# we can't call main function using await we need to use asyncio.run(function_name())
-asyncio.run(main())
+
+if __name__ == "__main__":
+    # We can't call the main function using await. We need to use
+    # asyncio.run(function_name()).
+    asyncio.run(main())
