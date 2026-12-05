@@ -40,13 +40,14 @@ class Agent:
         response_text = ""
 
         async for event in self.client.chat_completion(messages, stream=True):
-            print("Inside AsyncGenerator")
-            print(event)
+            # print("Inside AsyncGenerator")
+            # print(event)
 
             if event.type == StreamEventType.TEXT_DELTA:
-                content = event.text_delta.content
-                response_text += content
-                yield AgentEvent.text_delta(content)
+                if event.text_delta:
+                    content = event.text_delta.content
+                    response_text += content
+                    yield AgentEvent.text_delta(content)
 
             elif event.type == StreamEventType.ERROR:
                 yield AgentEvent.agent_error(event.error or "Unknown error occurred")

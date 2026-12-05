@@ -1,4 +1,5 @@
 # import asyncio
+import sys
 import asyncio
 
 import click
@@ -85,10 +86,11 @@ class CLI:
         self.agent: Agent | None = None
         self.tui = TUI(console)
 
-    async def run_single(self, message: str) -> None:
+    async def run_single(self, message: str) -> str | None:
         async with Agent() as agent:
             self.agent = agent
-            await self._process_message(message)
+            # return as soon as we get message 
+            return await self._process_message(message)
 
     async def _process_message(self, message: str) -> str | None:
         if not self.agent:
@@ -108,7 +110,9 @@ def main(prompt: str | None) -> None:
     cli = CLI()
     print("This is the user prompt ----- ", prompt)
     if prompt:
-        asyncio.run(cli.run_single(prompt))
+        result = asyncio.run(cli.run_single(prompt))
+        if result is None:
+            sys.exit(1)
     print("Outside AsyncGenerator")
 
 
