@@ -27,6 +27,8 @@ class Agent:
         # When the function ends, agent_end is executed.
         yield AgentEvent.agent_end(final_response)
 
+
+
     async def _agentic_loop(
         self,
         message: str,
@@ -46,6 +48,8 @@ class Agent:
             if event.type == StreamEventType.TEXT_DELTA:
                 if event.text_delta:
                     content = event.text_delta.content
+                    
+                    # har delta ko jod ke poora jawab banata hai.
                     response_text += content
                     yield AgentEvent.text_delta(content)
 
