@@ -1,6 +1,6 @@
 # import asyncio
-import sys
 import asyncio
+import sys
 
 import click
 
@@ -89,19 +89,23 @@ class CLI:
     async def run_single(self, message: str) -> str | None:
         async with Agent() as agent:
             self.agent = agent
-            # return as soon as we get message 
+            # Return as soon as we get the final response.
             return await self._process_message(message)
 
     async def _process_message(self, message: str) -> str | None:
         if not self.agent:
             return None
 
+        final_response: str | None = None
+
         async for event in self.agent.run(message):
             if event.type == AgentEventType.TEXT_DELTA:
                 content = event.data.get("content", "")
                 self.tui.stream_assistant_delta(content)
+            elif event.type == AgentEventType.TEXT_COMPLETE:
+                final_response = event.data.get("content")
 
-        return None
+        return final_response
 
 
 @click.command()
@@ -113,7 +117,7 @@ def main(prompt: str | None) -> None:
         result = asyncio.run(cli.run_single(prompt))
         if result is None:
             sys.exit(1)
-    print("Outside AsyncGenerator")
+    # print("Outside AsyncGenerator")
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from openai import APIConnectionError, APIError, AsyncOpenAI, RateLimitError
 
 from client.response import StreamEvent, StreamEventType, TextDelta, TokenUsage
+from ui.tui import get_console
 
 load_dotenv()
 
@@ -31,12 +32,15 @@ class LLMClient:
                 )
 
             self._client = AsyncOpenAI(api_key=api_key, base_url=base_url)
+            get_console().print("[success]LLM client connection established[/success]")
         return self._client
 
     async def close(self) -> None:
         if self._client:
             await self._client.close()
             self._client = None
+            # Leading newline because the streamed answer does not end with one.
+            get_console().print("\n[muted]LLM client connection closed[/muted]")
 
     # Streaming is True by default
     async def chat_completion(
