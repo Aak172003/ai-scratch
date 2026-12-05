@@ -92,10 +92,43 @@ class CLI:
             # Return as soon as we get the final response.
             return await self._process_message(message)
 
+    async def run_interactive(self) -> None:
+        """Keep asking for prompts in one session, so the context is remembered."""
+        self.tui.console.print(
+            "[info]Interactive mode. Type 'exit' or 'quit' to stop.[/info]"
+        )
+
+        # One Agent (and one ContextManager) for the whole session.
+        async with Agent() as agent:
+            self.agent = agent
+
+            while True:
+                try:
+                    user_input = self.tui.console.input("\n[user]You > [/user]").strip()
+                except (EOFError, KeyboardInterrupt):
+                    # Ctrl+D or Ctrl+C ends the session.
+                    self.tui.console.print()
+                    break
+
+                if not user_input:
+                    continue
+
+                if user_input.lower() in {"exit", "quit"}:
+                    break
+
+                await self._process_message(user_input)
+
+        self.tui.console.print("[muted]Goodbye![/muted]")
+
     async def _process_message(self, message: str) -> str | None:
         if not self.agent:
             return None
-        
+
+        # Show the context before the chat, so we can compare it with the one after.
+        self.tui.print_context(
+            self.agent.context_manager.messages, title="Context before chat"
+        )
+
         assistant_streaming = False
 
         final_response: str | None = None
@@ -125,7 +158,11 @@ class CLI:
             elif event.type == AgentEventType.AGENT_ERROR:
                 error = event.data.get("error" , "Unknown error")    
                 console.print(f"\n[error]Error : {error}[/error] ")
-                    
+
+        # Show the context after every chat so we can see what is stored.
+        self.tui.print_context(
+            self.agent.context_manager.messages, title="Context after chat"
+        )
 
         return final_response
 
@@ -134,11 +171,15 @@ class CLI:
 @click.argument("prompt", required=False)
 def main(prompt: str | None) -> None:
     cli = CLI()
-    print("This is the user prompt ----- ", prompt)
     if prompt:
+        # Single mode: run the prompt once and exit.
+        print("This is the user prompt ----- ", prompt)
         result = asyncio.run(cli.run_single(prompt))
         if result is None:
             sys.exit(1)
+    else:
+        # Interactive mode: no prompt given, so keep chatting until the user exits.
+        asyncio.run(cli.run_interactive())
     # print("Outside AsyncGenerator")
 
 

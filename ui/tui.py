@@ -1,5 +1,6 @@
 from rich.text import Text
 from rich.rule import Rule
+from rich.table import Table
 from rich.console import Console
 from rich.theme import Theme
 
@@ -69,3 +70,30 @@ class TUI:
     # us chunk ko turant screen pe print karta hai, bina newline ke (end=""). Isliye words ek ke baad ek jud ke dikhte hain, jaise ChatGPT mein.
     def stream_assistant_delta(self, content: str) -> None:
         self.console.print(content, end="", markup=False)
+
+    def print_context(self, items: list, title: str = "Context messages") -> None:
+        """Show every message stored in the context, with its token count."""
+        if not items:
+            self.console.print(f"\n[muted]{title}: empty[/muted]")
+            return
+
+        table = Table(title=title, border_style="border")
+        table.add_column("#", style="muted", justify="right")
+        table.add_column("Role", style="highlight")
+        table.add_column("Content")
+        table.add_column("Tokens", justify="right")
+
+        total_tokens = 0
+        for index, item in enumerate(items, start=1):
+            preview = item.content.replace("\n", " ")
+            if len(preview) > 80:
+                preview = preview[:80] + "..."
+            tokens = item.token_count or 0
+            total_tokens += tokens
+            table.add_row(str(index), item.role, preview, str(tokens))
+
+        self.console.print()
+        self.console.print(table)
+        self.console.print(
+            f"[muted]Total messages: {len(items)} | Total tokens: {total_tokens}[/muted]"
+        )

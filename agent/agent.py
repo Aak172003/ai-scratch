@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from context.manager import ContextManager
+import os
 from typing import AsyncGenerator
 
 from agent.events import AgentEvent, AgentEventType
 from client.llm_client import LLMClient
 from client.response import StreamEventType
+from context.manager import ContextManager
 
 
 class Agent:
@@ -14,7 +15,11 @@ class Agent:
         self.client: LLMClient | None = LLMClient()
         # This is how we instiancate context manager 
         # One session can have one context manager 
-        self.context_manager = ContextManager()
+        # The same model as the LLM client (AI_MODEL in .env) is used for tokenization.
+        ai_model = os.environ.get("AI_MODEL")
+        if not ai_model:
+            raise RuntimeError("AI_MODEL is not set. Add it to your .env file.")
+        self.context_manager = ContextManager(ai_model)
         
 
     async def run(self, message: str) -> AsyncGenerator[AgentEvent, None]:
@@ -27,7 +32,7 @@ class Agent:
 
         final_response: str | None = None
 
-        async for event in self._agentic_loop(message):
+        async for event in self._agentic_loop():
             yield event
 
             if event.type == AgentEventType.TEXT_COMPLETE:
