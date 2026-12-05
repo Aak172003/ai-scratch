@@ -1,33 +1,116 @@
+# import asyncio
 import asyncio
 
-from client.llm_client import LLMClient
+import click
+
+from agent.agent import Agent
+from agent.events import AgentEventType
+from ui.tui import TUI, get_console
+
+# import click
+# from client.llm_client import LLMClient
 
 
-async def main() -> None:
-    client = LLMClient()
-    messages = [{"role": "user", "content": "what's up?"}]
+# async def main() -> None:
+#     client = LLMClient()
+#     messages = [{"role": "user", "content": "what's up?"}]
 
-    # Now we are using an AsyncGenerator, so we can avoid await on the call itself
-    # and iterate with `async for` instead.
+#     # Now we are using an AsyncGenerator, so we can avoid await on the call itself
+#     # and iterate with `async for` instead.
 
-    # await client.chat_completion(message , False)
+#     # await client.chat_completion(message , False)
 
-    # async for event in  client.chat_completion(message , False):
-    #     print("Inside AsyncGenerator")
-    #     print(event)
+#     # async for event in  client.chat_completion(message , False):
+#     #     print("Inside AsyncGenerator")
+#     #     print(event)
 
-    # Streaming True
-    try:
-        async for event in client.chat_completion(messages, stream=True):
-            print("Inside AsyncGenerator")
-            print(event)
-    finally:
-        await client.close()
+#     # Streaming True
+#     try:
+#         async for event in client.chat_completion(messages, stream=True):
+#             print("Inside AsyncGenerator")
+#             print(event)
+#     finally:
+#         await client.close()
 
+#     print("Outside AsyncGenerator")
+
+
+# if __name__ == "__main__":
+#     # We can't call the main function using await. We need to use
+#     # asyncio.run(function_name()).
+#     asyncio.run(main())
+
+# ------------------------ CLI Command --------------------------
+
+
+# async def run(messages: list[dict[str, Any]]) -> None:
+#     client = LLMClient()
+#     try:
+#         async for event in client.chat_completion(messages, stream=False):
+#             print("Inside AsyncGenerator")
+#             print(event)
+#     finally:
+#         await client.close()
+
+
+# This is how I can make CLI things.
+# I just want this main function to run with a single Python command (python main.py).
+# This is how I can run with a prompt:
+# python main.py "hey how are you doing?"
+
+
+# Let's build a single mode that runs only once.
+# Also, we can't make `main` an async function when using click, because click only
+# works with synchronous functions. However, we can call an async function inside
+# a synchronous `main` function.
+# @click.command()
+# @click.argument("prompt", required=False)
+# def main(prompt: str | None) -> None:
+#     print("This is the user prompt ----- ", prompt)
+#     messages = [{"role": "user", "content": prompt}]
+#     asyncio.run(run(messages))
+#     print("Outside AsyncGenerator")
+
+
+# ------------------------ Official CLI Command --------------------------
+
+# Let's build an official CLI command. When we run `ai-agent-scratch`,
+# it will open an interactive terminal.
+
+console = get_console()
+
+
+class CLI:
+    def __init__(self) -> None:
+        self.agent: Agent | None = None
+        self.tui = TUI(console)
+
+    async def run_single(self, message: str) -> None:
+        async with Agent() as agent:
+            self.agent = agent
+            await self._process_message(message)
+
+    async def _process_message(self, message: str) -> str | None:
+        if not self.agent:
+            return None
+
+        async for event in self.agent.run(message):
+            if event.type == AgentEventType.TEXT_DELTA:
+                content = event.data.get("content", "")
+                self.tui.stream_assistant_delta(content)
+
+        return None
+
+
+@click.command()
+@click.argument("prompt", required=False)
+def main(prompt: str | None) -> None:
+    cli = CLI()
+    print("This is the user prompt ----- ", prompt)
+    if prompt:
+        asyncio.run(cli.run_single(prompt))
     print("Outside AsyncGenerator")
 
 
 if __name__ == "__main__":
-    # We can't call the main function using await. We need to use
-    # asyncio.run(function_name()).
-    asyncio.run(main())
+    main()
