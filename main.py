@@ -124,16 +124,19 @@ class CLI:
         if not self.agent:
             return None
 
-        # Show the context before the chat, so we can compare it with the one after.
-        self.tui.print_context(
-            self.agent.context_manager.messages, title="Context before chat"
-        )
-
         assistant_streaming = False
 
         final_response: str | None = None
 
         async for event in self.agent.run(message):
+
+            # The user message is already added, so this shows what goes to the model.
+            if event.type == AgentEventType.AGENT_START:
+                self.tui.print_context(
+                    self.agent.context_manager.messages,
+                    title="Context before chat",
+                )
+
             
             # This execute on stream chunk text delta 
             if event.type == AgentEventType.TEXT_DELTA:
