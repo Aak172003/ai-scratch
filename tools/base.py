@@ -36,6 +36,8 @@ class ToolConfirmation:
 class ToolResult:
     success: bool
     output: str
+    
+    # Rule: default wale fields hamesha bina default wale fields ke baad aane chahiye, warna TypeError aata hai. Aapke ToolResult mein yahi order hai.
     error: str | None = None
 
     # This contains metadata like file size, when it was modified, etc.
