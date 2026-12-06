@@ -46,7 +46,10 @@ class LLMClient:
     async def chat_completion(
         self,
         message: list[dict[str, Any]],
+        
+        # here i make stream True by default 
         stream: bool = True,
+        
     ) -> AsyncGenerator[StreamEvent, None]:
         """Yield StreamEvents for a chat request, retrying transient errors."""
         # The client and kwargs are moved outside the for loop,
@@ -58,6 +61,7 @@ class LLMClient:
             "model": ai_model,
             "messages": message,
             "stream": stream,
+            # "tools":
         }
 
         # To implement a retry mechanism, we need to wrap this in a for loop
