@@ -1,24 +1,38 @@
 from __future__ import annotations
 
+import os
 from typing import AsyncGenerator
 
 from agent.events import AgentEvent, AgentEventType
 from client.llm_client import LLMClient
 from client.response import StreamEventType
+from context.manager import ContextManager
 
 
 class Agent:
     def __init__(self) -> None:
+        
         self.client: LLMClient | None = LLMClient()
+        # This is how we instiancate context manager 
+        # One session can have one context manager 
+        # The same model as the LLM client (AI_MODEL in .env) is used for tokenization.
+        ai_model = os.environ.get("AI_MODEL")
+        if not ai_model:
+            raise RuntimeError("AI_MODEL is not set. Add it to your .env file.")
+        self.context_manager = ContextManager(ai_model)
+        
 
     async def run(self, message: str) -> AsyncGenerator[AgentEvent, None]:
         # When the agent starts, this executes agent_start.
         yield AgentEvent.agent_start(message)
+        
+        # Add user message to context 
+        self.context_manager.add_user_message(message)
         # Add the user message to the context.
 
         final_response: str | None = None
 
-        async for event in self._agentic_loop(message):
+        async for event in self._agentic_loop():
             yield event
 
             if event.type == AgentEventType.TEXT_COMPLETE:
@@ -28,12 +42,17 @@ class Agent:
         yield AgentEvent.agent_end(final_response)
 
 
+# Now we have context manager so we can avoid to pass message like this 
+# message: str, 
+
+# we can use get_message function whihc give me all message 
+
 
     async def _agentic_loop(
         self,
-        message: str,
+        # message: str,
     ) -> AsyncGenerator[AgentEvent, None]:
-        messages = [{"role": "user", "content": message}]
+        # messages = [{"role": "user", "content": message}]
 
         # Here we won't be using the same LLM connection. We want every session
         # to have its own separate agent connection.
@@ -41,7 +60,9 @@ class Agent:
 
         response_text = ""
 
-        async for event in self.client.chat_completion(messages, stream=True):
+        # async for event in self.client.chat_completion(messages, stream=True):
+        async for event in self.client.chat_completion(self.context_manager.get_messages(), stream=True):
+
             # print("Inside AsyncGenerator")
             # print(event)
 
@@ -57,7 +78,11 @@ class Agent:
                 yield AgentEvent.agent_error(event.error or "Unknown error occurred")
                 # If an error occurred, we just return.
                 return
-
+            
+        # Once agentic loop complete then add assistant message to context
+        self.context_manager.add_assistant_message(
+            response_text or None
+        )
         # This shows that the chat completion is complete.
         if response_text:
             yield AgentEvent.text_complete(response_text)

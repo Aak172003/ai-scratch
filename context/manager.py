@@ -50,6 +50,11 @@ class ContextManager:
         )
         self._messages.append(item)
 
+    @property
+    def messages(self) -> list[MessageItem]:
+        # A copy, so callers cannot change the stored history by accident.
+        return list(self._messages)
+
     # This is used to get all the message history (between user and assistant)
     # and the system prompt in dictionary format.
     # This is going to be passed in every conversation.
