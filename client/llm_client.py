@@ -46,6 +46,7 @@ class LLMClient:
     async def chat_completion(
         self,
         message: list[dict[str, Any]],
+        # Here I make stream True by default.
         stream: bool = True,
     ) -> AsyncGenerator[StreamEvent, None]:
         """Yield StreamEvents for a chat request, retrying transient errors."""
