@@ -23,12 +23,14 @@ class Agent:
         
 
     async def run(self, message: str) -> AsyncGenerator[AgentEvent, None]:
-        # When the agent starts, this executes agent_start.
-        yield AgentEvent.agent_start(message)
-        
         # Add user message to context 
         self.context_manager.add_user_message(message)
         # Add the user message to the context.
+
+        # When the agent starts, this executes agent_start.
+        # The user message is already in the context here, so the caller can
+        # show exactly what is going to be sent to the model.
+        yield AgentEvent.agent_start(message)
 
         final_response: str | None = None
 
